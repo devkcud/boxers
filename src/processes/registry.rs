@@ -110,8 +110,8 @@ fn collect(
         if !active(&record)? {
             continue;
         }
-        let instance: Instance =
-            serde_json::from_reader(&record).context("invalid active instance metadata")?;
+        let instance: Instance = serde_json::from_reader((&record).take(64 * 1024))
+            .context("invalid active instance metadata")?;
         if id.is_none_or(|id| instance.id == id) {
             visit(instance, record, path.join("control"))?;
         }
@@ -142,15 +142,15 @@ pub fn stop(dir: &Path, id: &str, force: bool) -> Result<usize> {
             }
             pipe.write_all(if force { b"K" } else { b"T" })
         };
-        match send() {
-            Ok(()) => pending.push(record),
-            Err(e)
-                if matches!(
-                    e.raw_os_error(),
-                    Some(libc::ENXIO | libc::ENOENT | libc::EPIPE)
-                ) => {}
-            Err(e) => return Err(e.into()),
+        if let Err(error) = send()
+            && !matches!(
+                error.raw_os_error(),
+                Some(libc::ENXIO | libc::ENOENT | libc::EPIPE)
+            )
+        {
+            return Err(error.into());
         }
+        pending.push(record);
         Ok(())
     })?;
     let start = Instant::now();
