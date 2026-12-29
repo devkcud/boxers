@@ -200,6 +200,12 @@ impl Cli {
             b.save(p)?;
         }
         let runtime = plan.runtime().map(PathBuf::from);
+        let _box_guard = crate::platform::lease(b.root(), true)?;
+        let _runtime_guard = runtime
+            .as_ref()
+            .filter(|r| r.parent() == Some(&p.proton()))
+            .map(|r| crate::platform::lease(r, true))
+            .transpose()?;
         let mut command = plan.command()?;
         let relay = if runtime.is_some() && !options.detach && !self.verbose {
             let (rx, tx) = std::io::pipe()?;

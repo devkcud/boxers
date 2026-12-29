@@ -234,6 +234,7 @@ pub fn remove(root: &Path, version: &str) -> Result<()> {
     );
     let dir = root.join(version);
     ensure!(usable(&dir), "no such managed runtime");
+    let _guard = crate::platform::lease(&dir, false)?;
     let stage = tempfile::tempdir_in(root)?;
     fs::rename(dir, stage.path().join("removed"))?;
     stage.close()?;

@@ -34,6 +34,9 @@ impl BoxDir {
     }
     pub fn save(&mut self, paths: &Paths) -> Result<()> {
         let cfg = config::resolve(&config::global(&paths.global())?, &self.local)?;
+        for m in &cfg.mounts {
+            crate::permissions::source(paths, &m.source)?;
+        }
         config::save(&self.root.join("config.toml"), &self.local)?;
         self.config = cfg;
         Ok(())
@@ -47,6 +50,7 @@ impl BoxDir {
 
     pub fn duplicate(&self, paths: &Paths, name: &str) -> Result<Self> {
         unused(paths, name)?;
+        let _guard = crate::platform::lease(&self.root, false)?;
         let mut local = self.local.clone();
         config::set(&mut local, "box.name", name)?;
         build(paths, local, Some(&self.root))
@@ -58,6 +62,7 @@ impl BoxDir {
                 && pin(&self.root)?.metadata()?.is_dir(),
             "invalid box root"
         );
+        let _guard = crate::platform::lease(&self.root, false)?;
         fs::remove_dir_all(&self.root)?;
         Ok(())
     }

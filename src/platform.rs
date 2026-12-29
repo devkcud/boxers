@@ -54,6 +54,20 @@ pub fn pin(path: &Path) -> Result<File> {
     Ok(unsafe { File::from_raw_fd(fd as i32) })
 }
 
+pub fn lease(path: &Path, shared: bool) -> Result<File> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(path)?;
+    if shared {
+        file.try_lock_shared()
+    } else {
+        file.try_lock()
+    }
+    .with_context(|| format!("directory is in use: {path:?}"))?;
+    Ok(file)
+}
+
 pub fn private(path: &Path) -> Result<()> {
     DirBuilder::new()
         .recursive(true)
@@ -118,6 +132,20 @@ impl Paths {
         Ok(paths)
     }
     pub fn init(&self) -> Result<()> {
+        for path in [
+            &self.data,
+            &self.config,
+            &self.cache,
+            &self.run,
+            &self.state,
+            &self.desktop,
+        ] {
+            crate::permissions::clean(path)?;
+            ensure!(
+                !path.starts_with(self.boxes()),
+                "XDG storage overlaps a box: {path:?}"
+            );
+        }
         for path in [
             &self.config,
             &self.data,

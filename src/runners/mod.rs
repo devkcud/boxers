@@ -80,7 +80,15 @@ fn working_dir(path: &Path) -> Result<PathBuf> {
             s.starts_with(['c', 'C']),
             "use a C: or absolute sandbox working directory"
         );
-        Path::new("/prefix/drive_c").join(s[3..].replace('\\', "/"))
+        let relative = s[3..].replace('\\', "/");
+        ensure!(
+            !relative.starts_with('/'),
+            "invalid Windows working directory"
+        );
+        Path::new("/prefix/drive_c")
+            .join(relative)
+            .components()
+            .collect()
     } else {
         path.to_owned()
     };
@@ -97,6 +105,10 @@ pub fn plan(
 ) -> Result<Sandbox> {
     let proton = cfg.identity.runner == Runner::Proton && !matches!(request.target, Target::Shell);
     let mut s = Sandbox::new(p, b, cfg, proton)?;
+    ensure!(
+        !adjacent || matches!(request.target, Target::Program(_)),
+        "--adjacent requires an external executable"
+    );
     let mut args = Vec::new();
     match request.target {
         Target::Program(path) => {
@@ -134,6 +146,9 @@ pub fn plan(
                 request.arguments.is_empty(),
                 "shell accepts commands only via standard input"
             );
+            if let Some(cwd) = request.cwd {
+                s.set_cwd(working_dir(&cwd)?);
+            }
             s.set_command(vec![platform::binary("sh")?.into_os_string()]);
             return Ok(s);
         }
@@ -148,6 +163,18 @@ pub fn plan(
             permissions::source(p, &root)?;
         }
         let plan = umu::plan(&root, &p.steam(), args)?;
+        for grant in &cfg.mounts {
+            if grant.access == permissions::Access::ReadWrite {
+                ensure!(
+                    !plan
+                        .mounts
+                        .iter()
+                        .any(|(src, _)| src.starts_with(&grant.source)
+                            || grant.source.starts_with(src)),
+                    "writable grant overlaps a selected runtime"
+                );
+            }
+        }
         s.umu(root, plan)?;
     } else {
         s.wine(wine::command(args)?)?;
