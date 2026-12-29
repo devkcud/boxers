@@ -64,7 +64,7 @@ pub struct Request {
     pub cwd: Option<PathBuf>,
 }
 
-fn windows(s: &OsStr) -> bool {
+pub(crate) fn windows(s: &OsStr) -> bool {
     matches!(
         s.as_encoded_bytes(),
         [b'a'..=b'z' | b'A'..=b'Z', b':', b'\\' | b'/', ..]

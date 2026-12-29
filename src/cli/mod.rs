@@ -1,3 +1,4 @@
+mod apps;
 mod launch;
 use crate::runners::Target;
 use launch::{Options, Run, Tricks, Utility};
@@ -42,6 +43,8 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    #[command(subcommand, about = "Manage and run application shortcuts")]
+    App(apps::Shortcut),
     #[command(about = "Run a Windows executable or MSI in a box")]
     Run(Run),
     #[command(about = "Check system and sandbox prerequisites")]
@@ -168,6 +171,7 @@ impl Cli {
         use Action::*;
         let options = match &self.action {
             Run(r) => Some(&r.options),
+            App(apps::Shortcut::Run { options, .. }) => Some(options),
             Winecfg(r) | Regedit(r) | Explorer(r) | Cmd(r) | Shell(r) => Some(&r.options),
             Winetricks(r) => Some(&r.options),
             _ => None,
@@ -179,6 +183,7 @@ impl Cli {
         }
         let lock = p.lock()?;
         match &self.action {
+            App(cmd) => return self.shortcut(p, lock, cmd),
             Doctor { name } => {
                 let checks = crate::diagnostics::doctor(p, name.as_deref())?;
                 if self.json {
@@ -271,6 +276,9 @@ impl Cli {
                 let b = boxes::find(p, name)?;
                 idle(p, &b)?;
                 self.confirm(&format!("Permanently delete {name} and its prefix"))?;
+                for (name, app) in crate::apps::Apps::load(&b)?.apps {
+                    crate::apps::unexport(p, &b, &name, &app)?;
+                }
                 b.destroy()?;
                 self.done("Destroyed")?;
             }
