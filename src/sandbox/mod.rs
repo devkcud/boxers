@@ -73,6 +73,11 @@ impl Sandbox {
             runtime: None,
         };
         plan.system()?;
+        plan.data(
+            Path::new("/etc/machine-id"),
+            &format!("{}\n", b.id().replace('-', "")),
+            false,
+        )?;
         for name in GUEST_DIRS {
             let target = if name == "home" {
                 "/home/player".into()
@@ -166,6 +171,9 @@ impl Sandbox {
     }
 
     pub(crate) fn wine(&mut self, mut command: Vec<OsString>) -> Result<()> {
+        self.env
+            .entry("WINEDEBUG".into())
+            .or_insert_with(|| "fixme-all,err+all".into());
         let helper = Path::new("/opt/boxers-wine");
         self.bind(&std::env::current_exe()?, helper, Mode::Read)?;
         command.insert(0, helper.as_os_str().into());

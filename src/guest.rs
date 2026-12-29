@@ -25,6 +25,13 @@ pub fn wait_for_wine() -> Result<i32> {
         "unknown Wine command"
     );
     let mut signals = Signals::new([libc::SIGHUP, libc::SIGTERM, libc::SIGINT, libc::SIGQUIT])?;
+    if !Path::new("/prefix/system.reg").try_exists()? {
+        let init = Command::new(boxers::platform::binary("wine")?)
+            .args(["wineboot.exe", "--init"])
+            .current_dir("/home/player")
+            .status()?;
+        ensure!(init.success(), "Wine prefix initialization failed ({init})");
+    }
     let mut child = Command::new(exe).args(args).spawn()?;
     let status = loop {
         if let Some(status) = child.try_wait()? {

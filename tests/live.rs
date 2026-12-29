@@ -48,7 +48,8 @@ fn invoke(home: &Path, args: &[&str]) -> Result<Output> {
     let out = cli(home).args(args).output()?;
     ensure!(
         out.status.success(),
-        "{args:?}: {}",
+        "{args:?}: {} {}",
+        out.status,
         String::from_utf8_lossy(&out.stderr)
     );
     Ok(out)
@@ -151,6 +152,12 @@ if echo bad >"$SENTINEL/sentinel"; then exit 12; fi
 if echo bad >"$HOME/trap"; then exit 13; fi
 if test "$EXPECT" = offline; then
 test ! -e /etc/resolv.conf
+python3 - <<'PYTHON'
+import errno, socket
+with socket.socket() as sock:
+    sock.settimeout(1)
+    assert sock.connect_ex(("192.0.2.1", 80)) == errno.ENETUNREACH
+PYTHON
 test -z "$(awk 'NR>1 {print}' /proc/net/route)"
 test "$(readlink /proc/self/ns/net)" != "$HOSTNET"
 fi
@@ -226,18 +233,10 @@ fn smoke(runner: Runner) -> Result<()> {
     let secret = format!("Z:{}", dir.path().join("sentinel").display()).replace('/', "\\");
     cfg.environment.insert("SECRET_PATH".into(), secret);
     let cmd = r#"if exist "%SECRET_PATH%" (exit 17) else (echo isolated>C:\boxers.txt)"#;
-    let request = Request {
-        target: Target::Cmd,
-        arguments: vec!["/d".into(), "/c".into(), cmd.into()],
-        cwd: None,
-    };
-    let plan = runners::plan(&p, &b, &cfg, request, false)?;
     let log = dir.path().join("stderr");
-    let mut command = plan.command()?;
-    command.stderr(File::create(&log)?).stdin(Stdio::null());
     let code = if runner == Runner::Wine {
         drop(lock);
-        drop(command);
+
         let status = cli(dir.path())
             .env("XDG_DATA_HOME", dir.path().join("fixture"))
             .args([
@@ -256,6 +255,15 @@ fn smoke(runner: Runner) -> Result<()> {
             .status()?;
         status.code().context("Wine test interrupted")?
     } else {
+        let request = Request {
+            target: Target::Cmd,
+            arguments: vec!["/d".into(), "/c".into(), cmd.into()],
+            cwd: None,
+        };
+        let plan = runners::plan(&p, &b, &cfg, request, false)?;
+
+        let mut command = plan.command()?;
+        command.stderr(File::create(&log)?).stdin(Stdio::null());
         processes::launch(
             command,
             Launch {
@@ -305,4 +313,59 @@ fn wine_prefix_and_windows_isolation() -> Result<()> {
 #[ignore = "requires UMU, local GE-Proton, Steam Linux Runtime and offline nested Bubblewrap"]
 fn proton_prefix_and_windows_isolation() -> Result<()> {
     smoke(Runner::Proton)
+}
+
+#[test]
+#[ignore = "requires Wine, MinGW, pidfds and offline Bubblewrap"]
+fn detached_windows_lifecycle() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let home = dir.path();
+    invoke(home, &["create", "one", "--runner", "wine"])?;
+    let file = home.join("setup.exe");
+    ensure!(
+        Command::new("x86_64-w64-mingw32-gcc")
+            .args(["-Os", "-s", "tests/setup.c", "-o"])
+            .arg(&file)
+            .status()?
+            .success(),
+        "fixture build failed"
+    );
+    let flags = ["--headless", "--no-gpu", "--no-audio", "--timeout", "90"];
+    let mut install = vec!["run", "one", file.to_str().unwrap()];
+    install.extend(flags);
+    install.extend(["--", "--install"]);
+    invoke(home, &install)?;
+    let exe = r"C:\Example\game.exe";
+    let mut args = vec!["run", "one", exe];
+    args.extend(flags);
+    let out = cli(home).args(&args).output()?;
+    assert_eq!(out.status.code(), Some(6));
+    args.extend(["--detach", "--", "--wait"]);
+    invoke(home, &args)?;
+    invoke(home, &["rename", "one", "two"])?;
+    let instances = || -> Result<Vec<serde_json::Value>> {
+        Ok(serde_json::from_slice(
+            &invoke(home, &["ps", "two", "--json"])?.stdout,
+        )?)
+    };
+    assert_eq!(instances()?.len(), 1);
+    assert!(
+        !cli(home)
+            .args(["destroy", "two", "--yes"])
+            .output()?
+            .status
+            .success()
+    );
+    assert!(
+        !cli(home)
+            .env("XDG_RUNTIME_DIR", home.join("separate"))
+            .args(["clone", "two", "copy"])
+            .output()?
+            .status
+            .success()
+    );
+    invoke(home, &["stop", "two"])?;
+    assert!(instances()?.is_empty());
+    invoke(home, &["destroy", "two", "--yes"])?;
+    Ok(())
 }

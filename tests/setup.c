@@ -10,6 +10,10 @@ int main(int argc, char **argv) {
         if (!CopyFileA(path, "C:\\Example\\game.exe", TRUE)) return 5;
         return 0;
     }
+    if (argc == 2 && strcmp(argv[1], "--wait") == 0) {
+        Sleep(60000);
+        return 0;
+    }
     if (argc != 2 || strcmp(argv[1], "argument with spaces") != 0) return 6;
     const HANDLE file = CreateFileA("C:\\launched.txt", GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE) return 7;

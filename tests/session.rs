@@ -48,7 +48,7 @@ fn check(flags: &[&str], script: &str) -> Result<()> {
 }
 
 #[test]
-#[ignore = "needs a Wayland session, PulseAudio compatibility socket, wayland-info and a Vulkan GPU"]
+#[ignore = "needs a Wayland session, PulseAudio compatibility socket, wayland-info, pactl and a Vulkan GPU"]
 fn wayland_gpu_pulse() -> Result<()> {
     check(
         &["--wayland"],
@@ -61,6 +61,7 @@ test ! -e "$XDG_RUNTIME_DIR/bus"
 test ! -e /dev/input
 test ! -e /dev/snd
 wayland-info >/dev/null
+pactl info >/dev/null
 vulkaninfo --summary > /tmp/vk
 cat /tmp/vk
 grep -Eq 'DISCRETE_GPU|INTEGRATED_GPU' /tmp/vk
