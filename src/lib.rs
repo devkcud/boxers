@@ -1,6 +1,7 @@
 pub mod boxes;
 pub mod cli;
 pub mod config;
+pub mod diagnostics;
 mod downloads;
 pub mod error;
 pub mod permissions;
@@ -8,3 +9,4 @@ pub mod platform;
 pub mod processes;
 pub mod runners;
 pub mod runtime;
+pub mod sandbox;

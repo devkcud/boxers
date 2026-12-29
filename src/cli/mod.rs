@@ -1,3 +1,6 @@
+mod launch;
+use crate::runners::Target;
+use launch::{Options, Run, Tricks, Utility};
 mod runtimes;
 mod settings;
 use crate::{
@@ -39,6 +42,23 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    #[command(about = "Run a Windows executable or MSI in a box")]
+    Run(Run),
+    #[command(about = "Check system and sandbox prerequisites")]
+    Doctor {
+        name: Option<String>,
+    },
+    #[command(about = "Show the effective sandbox for a runner utility")]
+    Inspect {
+        name: String,
+    },
+    Winecfg(Utility),
+    Regedit(Utility),
+    Explorer(Utility),
+    Cmd(Utility),
+    Winetricks(Tricks),
+    #[command(about = "Start a shell inside the sandbox")]
+    Shell(Utility),
     #[command(about = "Create a persistent box")]
     Create {
         name: String,
@@ -144,9 +164,77 @@ impl Cli {
             .try_init();
         let paths = Paths::discover()?;
         let p = &paths;
-        let _lock = p.lock()?;
+
         use Action::*;
+        let options = match &self.action {
+            Run(r) => Some(&r.options),
+            Winecfg(r) | Regedit(r) | Explorer(r) | Cmd(r) | Shell(r) => Some(&r.options),
+            Winetricks(r) => Some(&r.options),
+            _ => None,
+        };
+        if let Some(options) = options
+            && let Some(status) = options.prepare()?
+        {
+            return Ok(status);
+        }
+        let lock = p.lock()?;
         match &self.action {
+            Doctor { name } => {
+                let checks = crate::diagnostics::doctor(p, name.as_deref())?;
+                if self.json {
+                    self.show(&checks)?;
+                } else {
+                    for c in &checks {
+                        if !self.quiet || !c.ok {
+                            let status = if c.ok {
+                                "OK"
+                            } else if c.required {
+                                "FAIL"
+                            } else {
+                                "WARN"
+                            };
+                            println!("{status:4}  {:27} {}", c.name, c.detail);
+                        }
+                    }
+                }
+                return Ok(i32::from(checks.iter().any(|c| c.required && !c.ok)));
+            }
+            Inspect { name } => {
+                let mut opts = Options::default();
+                opts.dry_run = true;
+                return self.launch(p, lock, name, &opts, Target::Winecfg, &[]);
+            }
+            Run(r) => {
+                return self.launch(
+                    p,
+                    lock,
+                    &r.name,
+                    &r.options,
+                    Target::Program(r.executable.clone()),
+                    &r.arguments,
+                );
+            }
+            Winetricks(r) => {
+                return self.launch(
+                    p,
+                    lock,
+                    &r.name,
+                    &r.options,
+                    Target::Winetricks(r.verb.clone()),
+                    &[],
+                );
+            }
+            Winecfg(r) | Regedit(r) | Explorer(r) | Cmd(r) | Shell(r) => {
+                let target = match &self.action {
+                    Winecfg(_) => Target::Winecfg,
+                    Regedit(_) => Target::Regedit,
+                    Explorer(_) => Target::Explorer,
+                    Cmd(_) => Target::Cmd,
+                    _ => Target::Shell,
+                };
+                return self.launch(p, lock, &r.name, &r.options, target, &r.arguments);
+            }
+
             Create {
                 name,
                 runner,
