@@ -1,10 +1,9 @@
 mod apps;
 mod launch;
 mod output;
-use crate::runners::Target;
-use launch::{Options, Run, Tricks, Utility};
 mod runtimes;
 mod settings;
+use crate::runners::Target;
 use crate::{
     boxes::{self, BoxDir},
     config::Runner,
@@ -13,6 +12,7 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
+use launch::{Options, Run, Tricks, Utility};
 use serde::Serialize;
 use serde_json::json;
 use std::{
@@ -49,17 +49,18 @@ enum Action {
     #[command(about = "Run a Windows executable or MSI in a box")]
     Run(Run),
     #[command(about = "Check system and sandbox prerequisites")]
-    Doctor {
-        name: Option<String>,
-    },
+    Doctor { name: Option<String> },
     #[command(about = "Show the effective sandbox for a runner utility")]
-    Inspect {
-        name: String,
-    },
+    Inspect { name: String },
+    #[command(about = "Open Wine configuration")]
     Winecfg(Utility),
+    #[command(about = "Open the registry editor")]
     Regedit(Utility),
+    #[command(about = "Open Wine Explorer")]
     Explorer(Utility),
+    #[command(about = "Run the Windows command interpreter")]
     Cmd(Utility),
+    #[command(about = "Run a Winetricks verb")]
     Winetricks(Tricks),
     #[command(about = "Start a shell inside the sandbox")]
     Shell(Utility),
@@ -71,39 +72,30 @@ enum Action {
         #[arg(long)]
         proton: Option<String>,
     },
+    #[command(about = "List boxes and their stable IDs")]
     List,
-    Info {
-        name: String,
-    },
-    Rename {
-        name: String,
-        new_name: String,
-    },
-    Clone {
-        name: String,
-        new_name: String,
-    },
-    Destroy {
-        name: String,
-    },
-    #[command(subcommand)]
+    #[command(about = "Show box identity and permissions")]
+    Info { name: String },
+    #[command(about = "Change a box name without moving its prefix")]
+    Rename { name: String, new_name: String },
+    #[command(about = "Copy an idle box to a new ID")]
+    Clone { name: String, new_name: String },
+    #[command(about = "Delete a stopped box and its data")]
+    Destroy { name: String },
+    #[command(subcommand, about = "Inspect or change settings")]
     Config(settings::Settings),
-    #[command(subcommand)]
+    #[command(subcommand, about = "Manage persistent filesystem grants")]
     Permissions(settings::Permissions),
-    #[command(subcommand)]
+    #[command(subcommand, about = "Discover, install and manage Proton releases")]
     Runtime(runtimes::Runtime),
-    Ps {
-        name: Option<String>,
-    },
-    Stop {
-        name: String,
-    },
-    Kill {
-        name: String,
-    },
-    Logs {
-        name: String,
-    },
+    #[command(about = "Show active Boxers instances")]
+    Ps { name: Option<String> },
+    #[command(about = "Request shutdown of all instances in a box")]
+    Stop { name: String },
+    #[command(about = "Force shutdown of all instances in a box")]
+    Kill { name: String },
+    #[command(about = "Read supervisor events")]
+    Logs { name: String },
 }
 
 fn summary(b: &BoxDir) -> serde_json::Value {
@@ -116,6 +108,7 @@ fn idle(paths: &Paths, b: &BoxDir) -> Result<()> {
         "stop {} first",
         b.name()
     );
+    crate::platform::lease(b.root(), false)?;
     Ok(())
 }
 
@@ -160,11 +153,15 @@ impl Cli {
         } else {
             tracing::Level::WARN
         };
-        let _ = tracing_subscriber::fmt()
-            .with_max_level(level)
-            .with_writer(io::stderr)
-            .without_time()
-            .with_ansi(false)
+        use tracing_subscriber::prelude::*;
+        let _ = tracing_subscriber::registry()
+            .with(tracing_subscriber::filter::Targets::new().with_target("boxers", level))
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .with_writer(io::stderr)
+                    .without_time()
+                    .with_ansi(false),
+            )
             .try_init();
         let paths = Paths::discover()?;
         let p = &paths;
@@ -292,8 +289,11 @@ impl Cli {
             }
             Stop { name } | Kill { name } => {
                 let b = boxes::find(p, name)?;
-                let count =
-                    processes::stop(&p.instances(), b.id(), matches!(self.action, Kill { .. }))?;
+                let force = matches!(self.action, Kill { .. });
+                if force {
+                    self.confirm(&format!("Force shutdown of {name}"))?;
+                }
+                let count = processes::stop(&p.instances(), b.id(), force)?;
                 self.done(&format!("Stopped {count} instance(s)"))?;
             }
             Logs { name } => {
