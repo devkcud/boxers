@@ -27,6 +27,14 @@ boxers doctor
 
 Include Cargo's binary directory in your PATH, including your desktop session if you export menu entries. You can also use `target/release/boxers` directly. The Makefile provides `make build`, `make install`, `make check`, `make test` and `make live`.
 
+## Local web interface
+
+Run `boxers web` and open the full private link printed in the terminal. The server listens on `127.0.0.1` and chooses a free port. Use `boxers web --port 8765` to choose one yourself. Keep the link private. Anyone with the link and access to the listener can control your boxes.
+
+Create, rename, clone or delete boxes, manage shortcuts, run an EXE or MSI, open Wine tools and stop running apps. The interface also shows logs, installed runtimes, file grants and diagnostics. You can change display, GPU, audio and networking settings for future launches. Use the CLI for runtime installation and filesystem grant changes.
+
+For **Run file** and **Add shortcut**, enter a Windows path inside the box or an absolute Linux path on the host. Launches run detached. Press Ctrl+C in the terminal to stop the server and invalidate the link. Running apps continue until they exit or you stop them.
+
 ## Run a game
 
 ```sh

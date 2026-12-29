@@ -107,6 +107,13 @@ pub fn find(paths: &Paths, name: &str) -> Result<BoxDir> {
         .ok_or_else(|| Error::Missing(name.into()).into())
 }
 
+pub fn find_by_id(paths: &Paths, id: &str) -> Result<BoxDir> {
+    list(paths)?
+        .into_iter()
+        .find(|b| b.id() == id)
+        .context("unknown box ID")
+}
+
 fn unused(paths: &Paths, name: &str) -> Result<()> {
     config::name(name)?;
     ensure!(

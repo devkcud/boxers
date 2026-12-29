@@ -6,14 +6,14 @@ Each launch has one host supervisor and one outer [Bubblewrap](https://github.co
 
 `platform::Paths` resolves XDG directories and checks private directory ownership and permissions. All paths below are relative to the corresponding XDG base directory.
 
-| Base | Boxers path | Contents |
-| --- | --- | --- |
-| Config | `boxers/config.toml` | Global defaults |
-| Data | `boxers/boxes/<uuid>/` | Box metadata and persistent guest directories |
-| Data | `boxers/runtimes/` | Managed Proton releases and Steam Linux Runtime images |
-| Cache | `boxers/downloads/` | Archives indexed by checksum |
-| State | `boxers/logs/` | Supervisor events by box ID |
-| Runtime | `boxers/instances/` | Live instance records and control pipes |
+| Base    | Boxers path            | Contents                                               |
+| ------- | ---------------------- | ------------------------------------------------------ |
+| Config  | `boxers/config.toml`   | Global defaults                                        |
+| Data    | `boxers/boxes/<uuid>/` | Box metadata and persistent guest directories          |
+| Data    | `boxers/runtimes/`     | Managed Proton releases and Steam Linux Runtime images |
+| Cache   | `boxers/downloads/`    | Archives indexed by checksum                           |
+| State   | `boxers/logs/`         | Supervisor events by box ID                            |
+| Runtime | `boxers/instances/`    | Live instance records and control pipes                |
 
 `boxes` assigns a UUID at creation. Renaming changes the display name in TOML, so running instances and paths keep their identity. Cloning creates a fresh ID and copies symlinks as links. Box creation and configuration writes use temporary paths followed by rename.
 
@@ -41,4 +41,8 @@ The outer sandbox mounts the selected Proton directory and required runtime comp
 
 `processes` publishes a locked instance record before releasing the catalog lock. Shared directory locks prevent cloning, destruction and managed runtime removal during a launch, even across different session directories. Other commands send requests through a private FIFO. The supervisor checks process ancestry and namespace IDs and uses Linux pidfds to forward signals. Forced shutdown targets the sandbox. Optional systemd user scopes enforce requested cgroups v2 limits, while the supervisor handles timeouts.
 
-A future frontend can reuse the library's box, configuration, diagnostics and process APIs. Keep confirmation, formatting and user interaction in the frontend. Preserve the CLI's catalog locking, idle checks and runtime reference checks when adding another caller.
+## Local web interface
+
+`cli::web` embeds the files in `web/` at compile time. Rebuild the binary after editing them. The server binds to IPv4 loopback and serves a fixed set of assets. Its JSON API accepts typed operations, checks the session key and runs blocking catalog work outside the HTTP event loop. Each operation locks the same catalog as the CLI.
+
+Launch requests start the running Boxers executable with a specific subcommand, `--by-id` and `--detach`. The child acquires the catalog lock and follows the normal launch path. The server never holds the lock while waiting for startup. The interface polls for changes while visible and uses stable IDs across renames.

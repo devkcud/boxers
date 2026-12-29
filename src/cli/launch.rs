@@ -95,6 +95,8 @@ impl OverridesArgs {
 
 #[derive(Args, Default)]
 pub(super) struct Options {
+    #[arg(long, help = "Select the box by its stable ID instead of its name")]
+    by_id: bool,
     #[command(flatten)]
     pub policy: OverridesArgs,
     #[arg(long)]
@@ -112,6 +114,14 @@ pub(super) struct Options {
 }
 
 impl Options {
+    pub fn find(&self, p: &Paths, name: &str) -> Result<BoxDir> {
+        if self.by_id {
+            boxes::find_by_id(p, name)
+        } else {
+            boxes::find(p, name)
+        }
+    }
+
     fn limits(&self) -> Limits {
         Limits {
             memory: self.memory.clone(),
@@ -150,7 +160,7 @@ impl Cli {
         self.execute_guest(
             p,
             lock,
-            boxes::find(p, name)?,
+            options.find(p, name)?,
             options,
             request,
             Overrides::default(),

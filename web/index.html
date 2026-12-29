@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121318">
+  <title>Boxers</title>
+  <link rel="icon" href="/boxers.svg" type="image/svg+xml">
+  <link rel="preload" href="/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="symbols">
+    <defs>
+      <path id="cube" d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/>
+      <path id="layers" d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+      <path id="pulse" d="M2 12h5l3-9 4 18 3-9h5"/>
+      <path id="sync" d="M20 10a8.2 8.2 0 0 0-14-3L4 9m0-5v5h5m-5 5a8.2 8.2 0 0 0 14 3l2-2m0 5v-5h-5"/>
+      <path id="plus" d="M12 5v14M5 12h14"/>
+      <path id="search" d="M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM15.5 15.5 21 21"/>
+      <path id="play" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/>
+      <path id="square" d="M5 5h14v14H5z"/>
+      <path id="window" d="M3 4h18v16H3zM3 9h18M7 6.5h.1m3 0h.1"/>
+      <path id="terminal" d="m4 6 6 6-6 6m9 0h7"/>
+      <path id="sliders" d="M4 7h4m5 0h7M4 17h8m5 0h3M8 5h5v4H8zM12 15h5v4h-5z"/>
+      <path id="folder" d="M3 6V4h7l2 3h9v12H3zM3 10h18"/>
+      <path id="grid" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>
+      <path id="close" d="m6 6 12 12M18 6 6 18"/>
+      <path id="pencil" d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/>
+      <path id="copy" d="M9 9h11v12H9zM15 6V3H4v12h2"/>
+      <path id="trash" d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>
+      <path id="more" stroke-width="3.5" d="M5 12h.01M12 12h.01M19 12h.01"/>
+      <path id="check" d="m4 12 5 5L20 6"/>
+    </defs>
+  </svg>
+  <a href="#main" class="skip">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#boxes"><img src="/boxers.svg" alt="" width="40" height="35">Boxers</a>
+      <nav aria-label="Main">
+        <a href="#boxes" data-icon="cube">Boxes</a>
+        <a href="#runtimes" data-icon="layers">Runtimes</a>
+        <a href="#diagnostics" data-icon="pulse">Diagnostics</a>
+      </nav>
+      <div class="session">
+        <span id="connection" class="status">Connecting…</span>
+        <button class="icon" id="refresh" data-icon="sync" title="Refresh" aria-label="Refresh"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="main" tabindex="-1">
+    <noscript>Enable JavaScript to manage your boxes.</noscript>
+    <div id="failure" role="alert" hidden></div>
+    <div id="waiting" role="status">Loading boxes…</div>
+    <div id="empty" hidden>
+      <div class="scene"><img src="/boxers.svg" alt="" width="96" height="84"></div>
+      <h1>No boxes yet</h1>
+      <p>Run Windows apps with Wine or Proton.<br>Each box has its own files, shortcuts, and settings.</p>
+      <button class="primary" data-icon="plus" data-action="create">Create a box</button>
+    </div>
+    <div id="library" hidden>
+      <div class="heading">
+        <h1>Boxes <span id="count"></span></h1>
+        <button class="primary" data-icon="plus" data-action="create">New box</button>
+      </div>
+      <div class="workspace">
+        <div class="directory">
+          <search>
+            <label data-icon="search"><input type="search" name="filter" aria-label="Search boxes" placeholder="Search boxes…" autocomplete="off" spellcheck="false"></label>
+          </search>
+          <nav id="boxList" aria-label="Your boxes"></nav>
+          <p id="noMatch" hidden>No matching boxes</p>
+        </div>
+        <section id="detail" class="panel" aria-labelledby="boxName">
+          <div class="summary">
+            <div class="identity">
+              <h2 id="boxName" translate="no"></h2>
+              <span id="state" class="status"></span>
+              <p id="meta"></p>
+            </div>
+            <div class="actions">
+              <button data-icon="play" data-action="run" class="primary">Run file</button>
+              <button data-icon="square" data-action="stop" hidden>Stop</button>
+              <div class="menu">
+                <button class="icon" id="options" aria-expanded="false" aria-controls="choices" aria-label="Box actions" data-icon="more"></button>
+                <div id="choices" hidden>
+                  <button data-icon="pencil" data-action="rename">Rename</button>
+                  <button data-icon="copy" data-action="clone">Clone</button>
+                  <a data-icon="pulse" id="testBox">Diagnostics</a>
+                  <button data-icon="trash" data-action="destroy" class="danger">Delete box</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <nav class="tabs" aria-label="Box details">
+            <a id="appsLink">Shortcuts</a>
+            <a id="settingsLink">Settings</a>
+            <a id="logsLink">Logs</a>
+          </nav>
+          <div class="tab" id="apps">
+            <ul id="shortcuts"></ul>
+            <p id="noApps">Save a shortcut to launch an app from this box.</p>
+            <button data-icon="plus" data-action="add">Add shortcut</button>
+            <h3>Wine tools</h3>
+            <div class="actions">
+              <button data-icon="sliders" data-tool="winecfg">Wine configuration</button>
+              <button data-icon="folder" data-tool="explorer">Explorer</button>
+              <button data-icon="grid" data-tool="regedit">Registry editor</button>
+            </div>
+          </div>
+          <div class="tab" id="settings" hidden>
+            <div class="heading">
+              <h3>Box settings</h3>
+              <button data-icon="sliders" data-action="settings">Edit settings</button>
+            </div>
+            <dl id="values"></dl>
+            <h3>Shared files and folders</h3>
+            <ul id="mounts"></ul>
+          </div>
+          <div class="tab" id="logs" hidden>
+            <h3>Latest supervisor events</h3>
+            <pre id="events"></pre>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div id="runtimes" hidden>
+      <div class="heading"><h1>Runtimes</h1></div>
+      <section class="panel data" aria-labelledby="systemTitle">
+        <h2 id="systemTitle">System programs</h2>
+        <ul id="programs"></ul>
+      </section>
+      <section class="panel data" aria-labelledby="protonTitle">
+        <h2 id="protonTitle">Proton installations</h2>
+        <ul id="versions"></ul>
+        <p>Install GE-Proton and its Steam runtime from a terminal.</p>
+        <code data-icon="terminal">boxers runtime install ge-proton</code>
+      </section>
+    </div>
+    <div id="diagnostics" hidden>
+      <div class="heading">
+        <h1>Diagnostics</h1>
+        <select id="scope" name="scope" aria-label="Check system or box"></select>
+      </div>
+      <div class="panel data">
+        <h2 id="checkSummary" role="status"></h2>
+        <ul id="checks"></ul>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span data-icon="terminal"><span id="version"></span></span>
+    <span id="host"></span>
+  </footer>
+  <div role="status" id="notice" hidden></div>
+  <dialog aria-labelledby="title">
+    <form autocomplete="off">
+      <div class="heading">
+        <h2 id="title"></h2>
+        <button type="button" class="icon" aria-label="Close" data-icon="close" id="closeDialog"></button>
+      </div>
+      <p id="message"></p>
+      <fieldset id="nameField">
+        <label><span id="nameLabel">Box name</span>
+          <input name="name" maxlength="64" pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]{0,63}" required spellcheck="false" aria-describedby="nameHelp">
+        </label>
+        <small id="nameHelp">Use letters, numbers, underscores, dots, or hyphens. Start with a letter, number, or underscore.</small>
+      </fieldset>
+      <fieldset id="runnerField">
+        <label>Runner
+          <select name="runner"><option value="proton">Proton (UMU)</option><option value="wine">Wine</option></select>
+        </label>
+        <label id="protonField">Proton version
+          <input name="proton" list="installed" spellcheck="false" aria-describedby="versionHelp">
+          <datalist id="installed"></datalist>
+          <small id="versionHelp">Leave blank to use the default.</small>
+        </label>
+      </fieldset>
+      <fieldset id="pathField">
+        <label>Executable path
+          <input name="path" required spellcheck="false" placeholder="C:\Games\Example\game.exe" aria-describedby="pathHelp">
+        </label>
+        <small id="pathHelp">Use a Windows path inside the box or an absolute Linux path. Boxers shares a host file read-only.</small>
+      </fieldset>
+      <fieldset id="settingsField">
+        <label>Display
+          <select name="backend"><option value="wayland">Wayland</option><option value="x11">X11</option><option value="headless">Headless</option></select>
+          <small id="x11Help">X11 apps may see keystrokes and other windows.</small>
+        </label>
+        <label class="option"><input type="checkbox" name="network"><span>Host network<small>Includes local services and your LAN.</small></span></label>
+        <label class="option"><input type="checkbox" name="audio"><span>Audio<small>Sharing the audio socket may allow recording.</small></span></label>
+        <label class="option"><input type="checkbox" name="gpu">GPU acceleration</label>
+      </fieldset>
+      <fieldset id="confirmField">
+        <label>Type the box name to confirm<input name="confirm" required spellcheck="false"></label>
+      </fieldset>
+      <p role="alert" id="formError" hidden></p>
+      <div class="actions">
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit" class="primary" id="submit"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -33,8 +33,6 @@ pub(super) enum Shortcut {
     Run {
         name: String,
         app: String,
-        #[arg(long)]
-        by_id: bool,
         #[command(flatten)]
         options: Options,
         #[arg(last = true)]
@@ -52,11 +50,8 @@ impl Cli {
         let name = match cmd {
             Add { name, .. } | Run { name, .. } | Remove { name, .. } | List { name } => name,
         };
-        let b = if matches!(cmd, Run { by_id: true, .. }) {
-            boxes::list(p)?
-                .into_iter()
-                .find(|b| b.id() == name)
-                .context("unknown box ID")?
+        let b = if let Run { options, .. } = cmd {
+            options.find(p, name)?
         } else {
             boxes::find(p, name)?
         };

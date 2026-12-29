@@ -3,6 +3,7 @@ mod launch;
 mod output;
 mod runtimes;
 mod settings;
+mod web;
 use crate::runners::Target;
 use crate::{
     boxes::{self, BoxDir},
@@ -44,6 +45,15 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    #[command(about = "Serve the local management interface until Ctrl+C")]
+    Web {
+        #[arg(
+            long,
+            default_value_t = 0,
+            help = "Loopback port (0 selects a free port)"
+        )]
+        port: u16,
+    },
     #[command(subcommand, about = "Manage and run application shortcuts")]
     App(apps::Shortcut),
     #[command(about = "Run a Windows executable or MSI in a box")]
@@ -112,6 +122,13 @@ fn idle(paths: &Paths, b: &BoxDir) -> Result<()> {
     Ok(())
 }
 
+fn destroy(p: &Paths, b: BoxDir) -> Result<()> {
+    for (name, app) in crate::apps::Apps::load(&b)?.apps {
+        crate::apps::unexport(p, &b, &name, &app)?;
+    }
+    b.destroy()
+}
+
 impl Cli {
     fn confirm(&self, action: &str) -> Result<()> {
         if !self.yes {
@@ -167,6 +184,10 @@ impl Cli {
         let p = &paths;
 
         use Action::*;
+        if let Web { port } = self.action {
+            web::serve(paths, port, self.json)?;
+            return Ok(0);
+        }
         let options = match &self.action {
             Run(r) => Some(&r.options),
             App(apps::Shortcut::Run { options, .. }) => Some(options),
@@ -181,6 +202,7 @@ impl Cli {
         }
         let lock = p.lock()?;
         match &self.action {
+            Web { .. } => unreachable!(),
             App(cmd) => return self.shortcut(p, lock, cmd),
             Doctor { name } => {
                 let checks = crate::diagnostics::doctor(p, name.as_deref())?;
@@ -274,10 +296,7 @@ impl Cli {
                 let b = boxes::find(p, name)?;
                 idle(p, &b)?;
                 self.confirm(&format!("Permanently delete {name} and its prefix"))?;
-                for (name, app) in crate::apps::Apps::load(&b)?.apps {
-                    crate::apps::unexport(p, &b, &name, &app)?;
-                }
-                b.destroy()?;
+                destroy(p, b)?;
                 self.done("Destroyed")?;
             }
             Config(cmd) => self.settings(p, cmd)?,

@@ -41,14 +41,14 @@ shortcuts, custom runtimes and grants before using them.
 
 Wayland, accelerated graphics and audio are enabled by default when available.
 
-| Resource | Exposure |
-| --- | --- |
-| Wayland | The compositor and its supported protocols, including clipboard transfers. |
-| X11 or XWayland | Explicitly shares the X server and available Xauthority file. Clients may observe other windows or capture and inject input. |
-| PulseAudio compatibility socket | May permit microphone recording, monitoring playback and controlling streams. Disable audio to withhold this socket. |
-| GPU | Accessible [DRM render nodes](https://docs.kernel.org/gpu/drm-uapi.html#render-nodes), device metadata and driver interfaces. |
-| Controllers | Selected joystick devices only. Device numbering can change between sessions. |
-| Foreground terminal | Guest output can contain deceptive prompts and terminal control sequences. Redirected standard streams can convey sensitive data. |
+| Resource                        | Exposure                                                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Wayland                         | The compositor and its supported protocols, including clipboard transfers.                                                        |
+| X11 or XWayland                 | Explicitly shares the X server and available Xauthority file. Clients may observe other windows or capture and inject input.      |
+| PulseAudio compatibility socket | May permit microphone recording, monitoring playback and controlling streams. Disable audio to withhold this socket.              |
+| GPU                             | Accessible [DRM render nodes](https://docs.kernel.org/gpu/drm-uapi.html#render-nodes), device metadata and driver interfaces.     |
+| Controllers                     | Selected joystick devices only. Device numbering can change between sessions.                                                     |
+| Foreground terminal             | Guest output can contain deceptive prompts and terminal control sequences. Redirected standard streams can convey sensitive data. |
 
 An external executable is exposed read-only. Adjacent-file access exposes
 its directory. A directory grant includes its contents and may include
@@ -61,6 +61,18 @@ The launcher clears the inherited environment. Treat explicitly supplied
 variables and arguments as visible to the guest and potentially visible in
 host process listings. Dry runs include paths and arguments. Keep secrets
 out of these inputs and redact diagnostic reports.
+
+## Local web interface
+
+`boxers web` starts a loopback listener only for the current session. Online
+guests and other local users may reach this port. Each start generates a new
+key in the printed URL fragment. The page removes the fragment, keeps the key
+in tab session storage and sends it in an authorization header on API requests.
+The server checks the host and rejects foreign origins.
+
+Treat the entire link as a credential, including in `--json` output. Use a
+trusted browser and keep the link out of screenshots and logs. Closing the tab
+leaves the server running. Stop it with Ctrl+C when finished.
 
 ## Runtime trust
 

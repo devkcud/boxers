@@ -27,11 +27,11 @@ Boxers reads the selected Proton build's `toolmanifest.vdf`. It uses the
 same x86-64 app IDs as [UMU's runtime resolver](https://github.com/Open-Wine-Components/umu-launcher/blob/main/umu/umu_runtime.py).
 Unsupported or missing requirements stop launch.
 
-| Required tool ID | Branch | Platform |
-| --- | --- | --- |
-| 1391110 | steamrt2 | soldier |
-| 1628350 | steamrt3 | sniper |
-| 4183110 | steamrt4 | steamrt4 |
+| Required tool ID | Branch   | Platform |
+| ---------------- | -------- | -------- |
+| 1391110          | steamrt2 | soldier  |
+| 1628350          | steamrt3 | sniper   |
+| 4183110          | steamrt4 | steamrt4 |
 
 Boxers first checks its managed Steam Linux Runtime index. If no index
 exists for that branch, it looks for a compatible image in

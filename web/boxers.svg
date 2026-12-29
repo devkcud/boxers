@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28" shape-rendering="crispEdges">
+  <defs>
+    <path id="heart" d="M0 0h2v1h1V0h2v3H4v1H3v1H2V4H1V3H0z"/>
+  </defs>
+  <path fill="#260f29" d="M3 0h26v6h1v5h1v5h1v12H17v-3h-2v3H0V16h1v-5h1V6h1z"/>
+  <path fill="#b42d46" d="M4 1h24v6h1v5h1v5h1v10H18v-3h-1v-3h-2v3h-1v3H1V17h1v-5h1V7h1z"/>
+  <path fill="#f84651" d="M4 5h24v5h1v6h1v8H18v-4h-1v-2h-2v2h-1v4H1v-7h1v-5h1V7h1z"/>
+  <path fill="#ff7170" d="M4 6h2v6H5v5H4v6H1v-6h1v-5h1V7h1zM4 6h22v1H4z"/>
+  <path fill="#d33349" d="M25 7h3v5h1v5h1v7h-3v-6h-1v-6h-1zM13 7h1v8h2v1h-3zM18 7h1v7h-1zM15 18h2v2h-2z"/>
+  <path fill="#fff5e3" d="M4 1h24v4H4z"/>
+  <path fill="#cfc9e2" d="M4 3h24v1H4zM25 1h3v4h-3z"/>
+  <path fill="#853047" d="M4 5h24v1H4zM1 24h13v1H1zM18 24h13v1H18z"/>
+  <path fill="#ff7d78" d="M1 25h13v1H1zM18 25h12v1H18z"/>
+  <g fill="#fff4e5">
+    <use href="#heart" x="6" y="9"/>
+    <use href="#heart" x="20" y="8"/>
+    <use href="#heart" x="3" y="18"/>
+    <use href="#heart" x="10" y="15"/>
+    <use href="#heart" x="18" y="17"/>
+    <use href="#heart" x="25" y="15"/>
+    <path d="M15 8h2v2h-2zM15 12h2v2h-2z"/>
+  </g>
+</svg>
