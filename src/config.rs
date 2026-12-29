@@ -205,7 +205,10 @@ impl Config {
         if version.starts_with('/') {
             permissions::clean(Path::new(version))?
         } else {
-            name(version)?;
+            ensure!(
+                crate::runtime::valid_version(version),
+                "invalid Proton version"
+            );
         }
         for (i, path) in self.devices.controllers.iter().enumerate() {
             controller(path)?;

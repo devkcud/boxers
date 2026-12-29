@@ -131,6 +131,19 @@ pub fn create(
         config::set(&mut local, "box.runner", Runner::Proton)?;
         config::set(&mut local, "runner.version", v)?;
     }
+    let cfg = config::resolve(&config::global(&paths.global())?, &local)?;
+    config::set(&mut local, "box.runner", cfg.identity.runner)?;
+    if cfg.identity.runner == Runner::Proton {
+        let mut version = cfg.runner.version;
+        if version == "GE-Proton"
+            && let Some(r) = crate::runtime::installed(&paths.proton())?
+                .into_iter()
+                .find(|r| r.managed)
+        {
+            version = r.version;
+        }
+        config::set(&mut local, "runner.version", version)?;
+    }
     build(paths, local, None)
 }
 
