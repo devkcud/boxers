@@ -104,7 +104,14 @@ pub fn plan(
                 ensure!(!adjacent, "--adjacent requires a host file");
                 path
             } else {
-                s.input(p, &path, adjacent)?
+                let guest = s.input(p, &path, adjacent)?;
+                if proton {
+                    let mut dos = OsString::from(r"Z:\input\");
+                    dos.push(guest.file_name().context("missing guest executable name")?);
+                    PathBuf::from(dos)
+                } else {
+                    guest
+                }
             };
             if exe
                 .extension()

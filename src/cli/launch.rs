@@ -200,7 +200,17 @@ impl Cli {
             b.save(p)?;
         }
         let runtime = plan.runtime().map(PathBuf::from);
-        let command = plan.command()?;
+        let mut command = plan.command()?;
+        let relay = if runtime.is_some() && !options.detach && !self.verbose {
+            let (rx, tx) = std::io::pipe()?;
+            command.stderr(tx);
+            Some(
+                std::thread::Builder::new()
+                    .spawn(move || super::output::relay(rx, std::io::stderr()))?,
+            )
+        } else {
+            None
+        };
         tracing::debug!(
             id = b.id(),
             online = cfg.network.enabled,
@@ -218,6 +228,11 @@ impl Cli {
                 lock,
             },
         )?;
+        if let Some(thread) = relay {
+            thread
+                .join()
+                .map_err(|_| anyhow::anyhow!("reading guest stderr"))??;
+        }
         if status == 1
             && let Err(error) = crate::diagnostics::probe(!cfg.network.enabled, runtime.is_some())
         {
