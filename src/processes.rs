@@ -118,14 +118,18 @@ fn matches_pid(pid: u32, parent: u32, inner: &str) -> bool {
         && (inner != "2" || field("Name:") != Some("bwrap"))
 }
 
+fn pin(pid: u32) -> io::Result<OwnedFd> {
+    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+    if fd < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(unsafe { OwnedFd::from_raw_fd(fd as i32) })
+}
+
 fn payload(monitor: u32) -> Option<OwnedFd> {
     let init = first_child(monitor)?;
     let pid = first_child(init)?;
-    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
-    if fd < 0 {
-        return None;
-    }
-    let fd = unsafe { OwnedFd::from_raw_fd(fd as i32) };
+    let fd = pin(pid).ok()?;
     (matches_pid(pid, init, "2") && matches_pid(init, monitor, "1")).then_some(fd)
 }
 
@@ -143,6 +147,25 @@ fn forward(fd: &OwnedFd, signal: i32) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+fn terminate(child: &mut Child) -> io::Result<ExitStatus> {
+    let monitor = child.id();
+    for _ in 0..20 {
+        if let Some(status) = child.try_wait()? {
+            return Ok(status);
+        }
+        if let Some(init) = first_child(monitor)
+            && let Ok(fd) = pin(init)
+            && matches_pid(init, monitor, "1")
+            && forward(&fd, libc::SIGKILL).is_ok()
+        {
+            return child.wait();
+        }
+        sleep(Duration::from_millis(10));
+    }
+    child.kill()?;
+    child.wait()
 }
 
 fn supervise(
@@ -184,8 +207,7 @@ fn supervise(
             signal = Some(libc::SIGTERM);
         }
         if signal == Some(libc::SIGKILL) || stopping.is_some_and(|t| t.elapsed().as_secs() >= 5) {
-            child.kill()?;
-            let status = child.wait()?;
+            let status = terminate(child)?;
             return Ok(if timed_out { 124 } else { code(status) });
         }
         if let Some(sig) = signal {
@@ -226,6 +248,11 @@ pub fn launch(mut command: Command, options: Launch<'_>) -> Result<i32> {
     );
     options.limits.validate()?;
     options.limits.verify()?;
+    forward(
+        &pin(std::process::id()).context("kernel pidfd support is required")?,
+        0,
+    )
+    .context("pidfd signal forwarding unavailable")?;
     if options.detached {
         let pipe = env::var("BOXERS_DETACHED").context("missing detached supervisor")?;
         ensure!(
@@ -281,8 +308,7 @@ pub fn launch(mut command: Command, options: Launch<'_>) -> Result<i32> {
     match &result {
         Ok(code) => event(&log, pid, &format!("exit={code}")),
         Err(_) => {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _ = terminate(&mut child);
             event(&log, pid, "supervision error");
         }
     }

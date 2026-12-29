@@ -166,3 +166,41 @@ fn detached_and_interrupt() -> Result<()> {
     assert_eq!(stop(path, "a", false)?, 1);
     Ok(())
 }
+
+#[test]
+#[ignore = "needs unprivileged Bubblewrap with PID namespaces and pidfds"]
+fn force_terminates_descendants() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path();
+    let cmd = sandbox(&["/usr/bin/timeout", "12", "/usr/bin/sleep", "15"]);
+    thread::scope(|scope| -> Result<()> {
+        let owner = scope.spawn(|| run(path, "a", cmd, 10, false));
+        let start = Instant::now();
+        let descendant = loop {
+            if let Some(instance) = list(path, Some("a"))?.first()
+                && let Some(init) = first_child(instance.pid)
+                && let Some(guest) = first_child(init)
+                && let Some(pid) = first_child(guest)
+                && let Ok(fd) = pin(pid)
+                && matches_pid(pid, guest, "3")
+            {
+                break fd;
+            }
+            ensure!(
+                start.elapsed().as_secs() < 3,
+                "sandboxed descendant failed to start"
+            );
+            sleep(Duration::from_millis(20));
+        };
+        assert_eq!(stop(path, "a", true)?, 1);
+        assert_eq!(owner.join().unwrap()?, 137);
+        let mut status = libc::pollfd {
+            fd: descendant.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        assert_eq!(unsafe { libc::poll(&mut status, 1, 1000) }, 1);
+        assert_ne!(status.revents & libc::POLLIN, 0);
+        Ok(())
+    })
+}
