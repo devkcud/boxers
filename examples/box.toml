@@ -1,0 +1,20 @@
+schema_version = 1
+
+[box]
+name = "editor"
+runner = "wine"
+
+[network]
+enabled = false
+
+[graphics]
+backend = "wayland"
+gpu = false
+
+[audio]
+enabled = false
+
+[[mounts]]
+source = "/home/user/Games/Shared"
+destination = "/mnt/shared"
+access = "read-only"

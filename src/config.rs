@@ -333,4 +333,14 @@ mod tests {
             assert!(validate_env(&Env::from([(key.into(), "x".into())])).is_err());
         }
     }
+
+    #[test]
+    fn documented_examples_parse() -> Result<()> {
+        let global = parse(include_str!("../examples/config.toml"))?;
+        let local = parse(include_str!("../examples/box.toml"))?;
+        let cfg = resolve(&global, &local)?;
+        assert!(!cfg.network.enabled);
+        assert_eq!(cfg.identity.runner, Runner::Wine);
+        Ok(())
+    }
 }

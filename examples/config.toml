@@ -1,0 +1,23 @@
+schema_version = 1
+
+[box]
+runner = "proton"
+
+[runner]
+version = "GE-Proton"
+
+[network]
+enabled = false
+
+[graphics]
+backend = "wayland"
+gpu = true
+
+[audio]
+enabled = true
+
+[devices]
+controllers = []
+
+[environment]
+DXVK_LOG_LEVEL = "warn"
