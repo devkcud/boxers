@@ -143,7 +143,7 @@ pub fn plan(
         let plan = umu::plan(&root, &p.steam(), args)?;
         s.umu(root, plan)?;
     } else {
-        s.set_command(wine::command(args)?);
+        s.wine(wine::command(args)?)?;
     }
     Ok(s)
 }

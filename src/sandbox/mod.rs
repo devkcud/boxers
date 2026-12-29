@@ -165,6 +165,14 @@ impl Sandbox {
         Ok(())
     }
 
+    pub(crate) fn wine(&mut self, mut command: Vec<OsString>) -> Result<()> {
+        let helper = Path::new("/opt/boxers-wine");
+        self.bind(&std::env::current_exe()?, helper, Mode::Read)?;
+        command.insert(0, helper.as_os_str().into());
+        self.command = command;
+        Ok(())
+    }
+
     pub(crate) fn set_command(&mut self, args: Vec<OsString>) {
         self.command = args;
     }
@@ -204,7 +212,7 @@ impl Sandbox {
             let flag = match bind.mode {
                 Mode::Read | Mode::Socket => "--ro-bind-fd",
                 Mode::Write => "--bind-fd",
-                Mode::Data => "--ro-bind-data",
+                Mode::Data => "--file",
                 Mode::Lock => "--bind-data",
                 Mode::Device => "--dev-bind",
             };
