@@ -253,3 +253,6 @@ impl Sandbox {
         Ok(cmd)
     }
 }
+
+#[cfg(test)]
+mod tests;
