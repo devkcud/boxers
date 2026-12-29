@@ -75,7 +75,7 @@ writable file covers the platform's `files/.ref` because Pressure Vessel
 opens its lock for writing. This avoids a writable bind of the shared
 image. Pressure Vessel can warn about cross-device links when it copies
 runtime files into temporary storage. Expect extra startup time and
-memory use.
+memory use. Boxers condenses repeated copy warnings unless you request `--verbose`.
 
 The [Steam Linux Runtime](https://github.com/ValveSoftware/steam-runtime)
 starts Pressure Vessel, which needs nested user and mount namespaces.
@@ -97,10 +97,23 @@ the host root, D-Bus or a host container service to resolve startup failures.
   policy and 32-bit as well as 64-bit driver support. A working native
   Wine box does not establish that nested Pressure Vessel is supported.
 
-Local checks with private networking verified `pv-verify` and inspected
-the mount table from inside Pressure Vessel for Steam Linux Runtime 3
-and 4. The selected Proton directory, installer and read-only grant
-remained read-only. A writable grant remained writable. This environment
-blocked UMU's IPv4 socket creation and killed a 32-bit helper with
-`SIGSYS`. Those checks did not establish a complete Proton launch,
-graphical operation, soldier support or live Valve downloads.
+## Verified scope
+
+An offline x86-64 test with UMU 1.4.4, GE-Proton11-20 and Steam Linux
+Runtime 4 created a prefix, installed a small locally compiled Windows
+application and ran the installed shortcut with a spaced argument.
+Pressure Vessel mount checks also covered the selected read-only runtime
+and both grant modes with Steam Linux Runtime 3 and 4. The full installer
+test used headless mode. Commercial games, anti-cheat, older soldier
+builds and other architectures remain unverified.
+
+Boxers exposes an external file under `/input` and passes a Windows path
+such as `Z:\input\setup.exe` to Proton. The standard Z: mapping points to
+the isolated root. Keep that mapping intact. With this GE release a Unix
+executable path used the umu.exe intermediary, which hung after the test
+installer finished. The Windows path completed correctly. UMU can print
+an executable lookup warning for DOS paths it cannot resolve as Linux
+paths. GE's optional upscaler metadata check can also report network
+errors while offline. GE can warn about the lack of a separate game drive
+when no Linux installation path is set. Check the runner exit status and the expected
+application files before treating these messages as installation failures.
